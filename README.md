@@ -1,55 +1,43 @@
-# Where am I? - plugin KOReader con AI anti-spoiler
+# Where am I? - plugin KOReader con spiegazione AI senza spoiler
 
-Plugin per KOReader (Kindle) che, mentre si legge, risponde a "cosa sta succedendo adesso?" usando solo il testo letto fino alla pagina corrente. Si sviluppa a feature, una alla volta.
+Plugin per KOReader (testato in emulatore, pensato per Kindle). Mentre leggi, selezioni una parola qualsiasi e tocchi **Where am I?** nel popup: il plugin invia a un servizio AI i metadati del libro e le pagine fino alla pagina corrente (pagina 0) piu un numero configurabile di pagine precedenti, e mostra la spiegazione di cosa sta succedendo. Poi puoi continuare con altre domande, come in una chat. Mai testo oltre la pagina corrente.
 
-## Stato
+Versione corrente: vedi `CHANGELOG.md`.
 
-| # | Feature | Stato |
-|---|---|---|
-| 1 | Pulsante "Where am I?" nel popup di selezione, menu impostazioni vuoto | Fatta |
-| 2 | Contesto del libro (metadati e testo fino alla pagina corrente) | |
-| 3 | Impostazioni salvate su disco e relativo menu | |
-| 4 | Client verso l'AI | |
-| 5 | Risposta rapida | |
-| 6 | Chat con cronologia | |
+## Installazione
 
-Ora il pulsante mostra solo il testo selezionato in un messaggio.
+Copia la cartella `whereami.koplugin/` in `koreader/plugins/` sul dispositivo e riavvia KOReader (guida KOReader, cap. 12.1). Dalla pagina Releases scarichi lo zip gia pronto. Per aggiornare un'installazione esistente: `docs/AGGIORNAMENTO-KINDLE.md`.
 
-## Struttura
+## Prima configurazione
+
+Menu in alto, Strumenti, More tools, **Where am I?**:
+
+1. **Provider**: Google AI Studio, OpenRouter o Groq.
+2. **Token**: "Add token" e incolla la chiave del provider. I token usati restano in elenco con provider e data, cosi cambiando provider non li reinserisci.
+3. **Model**: la lista si carica da sola scegliendo un token. I modelli sono ordinati prima i gratuiti (`[free]`), poi quelli senza informazione, poi quelli a pagamento (`[paid]`). "Refresh list" la ricarica.
+
+Altre impostazioni: **Quick prompt** (modificabile, con i segnaposto `{metadata}`, `{language}`, `{context}`), **Answer language** (predefinita: Italian), **Pages before** (quante pagine precedenti inviare, predefinito 3).
+
+## Limiti noti
+
+- Solo libri EPUB e altri formati reflowable. I PDF non sono supportati.
+- Il testo delle pagine esce dal dispositivo verso il provider scelto. Sul livello gratuito di Google i contenuti possono essere usati per migliorare i prodotti Google (pagina prezzi Gemini). I termini di Google contengono una clausola sull'uso nello Spazio economico europeo: leggi `docs/PUBBLICAZIONE.md`.
+- I token sono salvati in chiaro in `koreader/settings/whereami.lua`. Usa chiavi dedicate e revocabili.
+- Etichette free/paid: per Google vengono da un elenco scritto a mano dal listino letto in data 2026-12-17, per OpenRouter dal prezzo dichiarato nella lista dei modelli, per Groq non ci sono etichette.
+
+## Sviluppo
 
 ```
-whereami.koplugin/
-  _meta.lua                    nome e descrizione del plugin
-  main.lua                     collega i pezzi, nessuna logica
-  wa/                          moduli del plugin (cartella propria per evitare scontri di nomi con altri plugin)
-    ui/selection_button.lua    pulsante nel popup di selezione
-    ui/settings_menu.lua       voce di menu con le impostazioni (vuota)
-    features/quick_answer.lua  risposta rapida (segnaposto)
-tools/
-  run-emulator.sh              avvia l'emulatore KOReader con il plugin
-  smoke-test.sh                test automatico senza schermo
-  check_syntax.py              controllo sintassi Lua (pip install lupa)
+whereami.koplugin/   il plugin (8 file Lua)
+tools/                    emulatore, test automatico, creazione dello zip
+docs/                     guide di aggiornamento e pubblicazione
 ```
-
-I `require` dei moduli vanno in cima ai file: KOReader toglie la cartella del plugin dai percorsi di ricerca dopo il caricamento, quindi un `require` dentro una funzione non troverebbe i file.
-
-## Provare nell'emulatore (WSL2)
-
-Una tantum su Windows 11: in PowerShell da amministratore `wsl --install -d Ubuntu`, poi in Ubuntu `sudo apt update && sudo apt install -y curl xz-utils python3`. In VS Code installa l'estensione WSL e apri la cartella `whereami` in WSL.
 
 ```bash
-bash tools/run-emulator.sh [/percorso/libro.epub]
+bash tools/run-emulator.sh [libro.epub]      # emulatore KOReader (WSL2/Linux)
+bash tools/smoke-test.sh                     # test automatico senza schermo
+python3 tools/check_syntax.py whereami.koplugin
+python3 tools/build_release.py               # crea dist/whereami-vX.Y.zip
 ```
 
-Il primo avvio scarica KOReader v2026.07.1 (circa 30 MB). Tieni premuto su una parola: nel popup compare "Where am I?". Il menu delle impostazioni e in alto > Strumenti > More tools > Where am I?.
-
-KOReader non ricarica i plugin a caldo: dopo ogni modifica chiudi l'emulatore e rilancia lo script.
-
-## Verifiche
-
-```bash
-python3 tools/check_syntax.py whereami.koplugin   # sintassi
-bash tools/smoke-test.sh                          # plugin, pulsante, azione, menu (senza schermo, circa 10 s)
-```
-
-Lo smoke test verifica nel vero KOReader che il plugin si carichi, che il pulsante sia registrato, che il suo tocco apra il messaggio con il testo selezionato e che la voce di menu si costruisca. Non verifica l'aspetto grafico.
+I `require` dei moduli del plugin stanno in cima ai file: KOReader toglie la cartella del plugin dai percorsi di ricerca dopo il caricamento, quindi un `require` dentro una funzione non troverebbe i file.
