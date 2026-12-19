@@ -9,6 +9,30 @@ Do not spoil anything beyond the user's current page (page 0). Use only the page
 
 {context}]]
 
+M.VISUAL_TEMPLATE = [[The user is reading a book. Book metadata:
+{metadata}
+
+Below is a passage from the book that describes something: a character, an object, a place, a landscape or a scene. Write one prompt for an AI image generator that depicts exactly what the passage describes.
+
+Rules:
+- Use only what the passage states. Do not add plot, names or details that contradict it.
+- Keep the era, culture and setting of the book.
+- Be concrete: shapes, materials, colors, clothing, proportions, light, composition.
+- No text, letters, captions or signatures in the image.
+- English, a single paragraph, at most 120 words.
+- Reply with the prompt only.
+
+Passage:
+{passage}]]
+
+--- Builds the message that asks the text AI for an image prompt from a book passage.
+function M.buildVisual(metadata, passage)
+    local values = { metadata = metadata, passage = passage }
+    return (M.VISUAL_TEMPLATE:gsub("{(%a+)}", function(key)
+        return values[key]
+    end))
+end
+
 --- Fills the placeholders {metadata}, {language} and {context} of a prompt template.
 --- The answer language and the book text are always included exactly once: when the template
 --- has no {language} or no {context}, they are appended at the end.

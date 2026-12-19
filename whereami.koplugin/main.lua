@@ -11,6 +11,8 @@ local logger = require("logger")
 
 local AiClient = require("ai_client")
 local Book = require("whereami_book")
+local ImageMenu = require("image_menu")
+local Illustrate = require("whereami_illustrate")
 local Prompt = require("whereami_prompt")
 local ProviderMenu = require("provider_menu")
 local Settings = require("whereami_settings")
@@ -288,6 +290,17 @@ function WhereAmI:init()
                 end,
             }
         end)
+        self.ui.highlight:addToHighlightDialog("13_whereami_illustrate", function(this)
+            return {
+                text = "Illustrate",
+                callback = function()
+                    local selected = this.selected_text or {}
+                    local text, position = selected.text, selected.pos0
+                    this:onClose()
+                    Illustrate.start(ui, text, position)
+                end,
+            }
+        end)
     end
 end
 
@@ -317,6 +330,11 @@ function WhereAmI:addToMainMenu(menu_items)
         text = "Where am I?",
         sorting_hint = "more_tools",
         sub_item_table = items,
+    }
+    menu_items.whereami_illustrations = {
+        text = "Illustrations",
+        sorting_hint = "more_tools",
+        sub_item_table = ImageMenu.entries(self.ui),
     }
 end
 

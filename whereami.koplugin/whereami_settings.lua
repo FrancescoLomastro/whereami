@@ -1,10 +1,13 @@
 local DataStorage = require("datastorage")
 local LuaSettings = require("luasettings")
+local ImageClient = require("image_client")
 local Prompt = require("whereami_prompt")
 local Providers = require("whereami_providers")
 
 local M = {}
 
+M.DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+M.DEFAULT_IMAGE_STYLE = "detailed black and white ink illustration, fine linework, no color"
 M.DEFAULT_QUICK_PROMPT = Prompt.DEFAULT_TEMPLATE
 M.DEFAULT_PAGES_BEFORE = 3
 M.DEFAULT_ANSWER_LANGUAGE = "Italian"
@@ -107,6 +110,73 @@ function M.addToken(provider, base_url, key)
     table.insert(tokens, { provider = provider, base_url = base_url, key = key, added = os.date("%Y-%m-%d") })
     local s = open()
     s:saveSetting("tokens", tokens)
+    s:flush()
+end
+
+--- Returns the active image provider as { provider, key, model }.
+function M.getActiveImage()
+    local active = open():readSetting("active_image")
+    if type(active) == "table" and active.key then
+        return active
+    end
+    return { provider = ImageClient.PROVIDER, key = "", model = M.DEFAULT_IMAGE_MODEL }
+end
+
+--- Saves the active image provider.
+function M.setActiveImage(active)
+    local s = open()
+    s:saveSetting("active_image", active)
+    s:flush()
+end
+
+--- Returns all saved image tokens, each as { provider, key, added }.
+function M.getImageTokens()
+    return open():readSetting("image_tokens") or {}
+end
+
+--- Saves an image token, unless it is already saved.
+function M.addImageToken(key)
+    local tokens = M.getImageTokens()
+    for _, token in ipairs(tokens) do
+        if token.key == key then
+            return
+        end
+    end
+    table.insert(tokens, { provider = ImageClient.PROVIDER, key = key, added = os.date("%Y-%m-%d") })
+    local s = open()
+    s:saveSetting("image_tokens", tokens)
+    s:flush()
+end
+
+--- Returns the cached image model entries, or an empty list.
+function M.getImageModelsCache()
+    local cache = open():readSetting("image_models_cache")
+    if type(cache) == "table" then
+        return cache
+    end
+    return {}
+end
+
+--- Saves the image model entries.
+function M.setImageModelsCache(entries)
+    local s = open()
+    s:saveSetting("image_models_cache", entries)
+    s:flush()
+end
+
+--- Returns the style appended to every image prompt.
+function M.getImageStyle()
+    local style = open():readSetting("image_style")
+    if not style or style == "" then
+        return M.DEFAULT_IMAGE_STYLE
+    end
+    return style
+end
+
+--- Saves the style appended to every image prompt.
+function M.setImageStyle(style)
+    local s = open()
+    s:saveSetting("image_style", style)
     s:flush()
 end
 

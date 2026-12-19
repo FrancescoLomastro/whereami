@@ -38,6 +38,12 @@ local GOOGLE_PAID = {
     ["gemini-3.1-pro-preview-customtools"] = true,
 }
 
+local IMAGE_LIGHT = { ["flux-1-schnell"] = true }
+
+local IMAGE_HEAVY = { ["lucid-origin"] = true, ["phoenix-1.0"] = true }
+
+local IMAGE_MULTIPART = { "flux-2" }
+
 local NON_CHAT_WORDS = { "embed", "tts", "image", "live", "transcribe", "audio", "moderation", "whisper", "guard" }
 
 --- Returns the preset with the given base URL, or nil.
@@ -73,6 +79,39 @@ function M.priceOf(base_url, id, pricing)
         return "paid"
     end
     return "unknown"
+end
+
+--- Returns "free" for a Cloudflare image model that makes many images per day within the free daily allowance,
+--- "paid" for one that makes few, and "unknown" for the others. The lists come from the price page read on 2026-12-19.
+function M.imagePriceOf(id)
+    local name = id:match("([^/]+)$") or id
+    if IMAGE_LIGHT[name] then
+        return "free"
+    end
+    if IMAGE_HEAVY[name] then
+        return "paid"
+    end
+    return "unknown"
+end
+
+--- Returns the image models the plugin can call, as { id, price }, light ones first and heavy ones last.
+--- Models that need a multipart request are left out.
+function M.imageModels(entries)
+    local out = {}
+    for _, entry in ipairs(entries) do
+        if type(entry) == "table" and type(entry.id) == "string" then
+            local usable = true
+            for _, word in ipairs(IMAGE_MULTIPART) do
+                if entry.id:find(word, 1, true) then
+                    usable = false
+                end
+            end
+            if usable then
+                table.insert(out, { id = entry.id, price = M.imagePriceOf(entry.id) })
+            end
+        end
+    end
+    return M.sortByPrice(out)
 end
 
 --- Keeps only the entries { id, price } that can answer with text.
