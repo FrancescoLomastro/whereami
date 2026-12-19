@@ -13,6 +13,7 @@ local koutil = require("util")
 local AiClient = require("ai_client")
 local Book = require("whereami_book")
 local Gallery = require("whereami_gallery")
+local Grid = require("whereami_grid")
 local ImageClient = require("image_client")
 local Prompt = require("whereami_prompt")
 local Settings = require("whereami_settings")
@@ -22,6 +23,15 @@ local M = {}
 local MAX_SOURCE_CHARS = 6000
 
 local review, openItem
+
+local current_grid = nil
+
+--- Refreshes the grid of illustrations when it is open, after the list or an image changed.
+local function changed()
+    if current_grid then
+        current_grid:reload()
+    end
+end
 
 --- Shows a message in a window.
 local function showError(text)
@@ -173,6 +183,7 @@ local function newActions(ui, source, position)
                     action = function()
                         askName("Name of the illustration", Gallery.uniqueName(ui, Gallery.defaultName(source)), function(name)
                             Gallery.add(ui, { name = name, prompt = result.prompt, source = source, position = position }, result.file)
+                            changed()
                             UIManager:show(InfoMessage:new{ text = "Saved: " .. name, timeout = 2 })
                         end)
                     end,
@@ -205,6 +216,7 @@ local function retryActions(ui, item)
                     text = "Replace the old one",
                     action = function()
                         Gallery.replaceImage(ui, item.id, result.file, result.prompt)
+                        changed()
                         UIManager:show(InfoMessage:new{ text = "Replaced: " .. item.name, timeout = 2 })
                     end,
                 },
@@ -213,6 +225,7 @@ local function retryActions(ui, item)
                     action = function()
                         askName("Name of the new illustration", Gallery.uniqueName(ui, item.name), function(name)
                             Gallery.add(ui, { name = name, prompt = result.prompt, source = item.source, position = item.position }, result.file)
+                            changed()
                             UIManager:show(InfoMessage:new{ text = "Saved: " .. name, timeout = 2 })
                         end)
                     end,
@@ -242,6 +255,9 @@ local function gotoPassage(ui, item)
         UIManager:show(InfoMessage:new{ text = "The position of this passage was not saved." })
         return
     end
+    if current_grid then
+        current_grid:onClose()
+    end
     if ui.link then
         ui.link:addCurrentLocationToStack()
     end
@@ -260,6 +276,7 @@ function openItem(ui, item)
                     action = function()
                         askName("Rename the illustration", item.name, function(name)
                             Gallery.rename(ui, item.id, name)
+                            changed()
                         end)
                     end,
                 },
@@ -275,7 +292,10 @@ function openItem(ui, item)
                         UIManager:show(ConfirmBox:new{
                             text = "Delete \"" .. item.name .. "\"?",
                             ok_text = "Delete",
-                            ok_callback = function() Gallery.remove(ui, item.id) end,
+                            ok_callback = function()
+                                Gallery.remove(ui, item.id)
+                                changed()
+                            end,
                         })
                     end,
                 },
@@ -302,20 +322,19 @@ function M.start(ui, source, position)
     retry(ui, source, newActions(ui, source, position))
 end
 
---- Returns the menu entries listing the illustrations of the open book.
-function M.menuItems(ui)
-    local items = {}
-    for _, item in ipairs(Gallery.list(ui)) do
-        table.insert(items, {
-            text = item.name,
-            mandatory = item.created,
-            callback = function() openItem(ui, item) end,
-        })
+--- Opens the grid with the illustrations of the open book.
+function M.showGrid(ui)
+    if #Gallery.list(ui) == 0 then
+        UIManager:show(InfoMessage:new{ text = "No illustrations in this book yet." })
+        return
     end
-    if #items == 0 then
-        table.insert(items, { text = "No illustrations in this book yet", enabled = false })
-    end
-    return items
+    current_grid = Grid.show{
+        title = "Illustrations",
+        get_items = function() return Gallery.list(ui) end,
+        get_path = function(item) return Gallery.path(ui, item) end,
+        on_select = function(item) openItem(ui, item) end,
+        on_close = function() current_grid = nil end,
+    }
 end
 
 return M

@@ -30,7 +30,7 @@ Configurazione, nel menu **Illustrations** (accanto a Where am I? in More tools)
 
 Cloudflare non ha modelli gratuiti e a pagamento: c'e una quota di 10.000 neuroni al giorno uguale per tutti i modelli. La lista li ordina quindi per peso: **[light]** fanno molte immagini al giorno nella quota gratuita, i senza etichetta sono sconosciuti, **[heavy]** ne fanno poche. Le etichette vengono da un elenco scritto a mano dal listino letto il 2026-12-19. I modelli FLUX.2 non compaiono, perche richiedono un invio multipart che il plugin non fa ancora; "Other model" permette di scrivere un id a mano.
 
-L'archivio sta nella cartella sidecar del libro (`libro.sdr/whereami/`) e segue il libro. **Illustrations of this book** elenca le illustrazioni. Toccandone una si apre l'immagine, poi: View again, Rename, Retry (sostituisce la vecchia o tiene entrambe), Go to the passage, Delete. La selezione puo avere al massimo 6000 caratteri.
+L'archivio sta nella cartella sidecar del libro (`libro.sdr/whereami/`) e segue il libro. **Illustrations of this book** apre una griglia a pagine con le anteprime e il nome sotto ognuna (si scorre con i pulsanti Previous e Next o con uno swipe orizzontale). Toccando un'anteprima si apre l'immagine, poi: View again, Rename, Retry (sostituisce la vecchia o tiene entrambe), Go to the passage, Delete. La selezione puo avere al massimo 6000 caratteri.
 
 ## Limiti noti
 
@@ -43,7 +43,7 @@ L'archivio sta nella cartella sidecar del libro (`libro.sdr/whereami/`) e segue 
 ## Sviluppo
 
 ```
-whereami.koplugin/   il plugin (12 file Lua)
+whereami.koplugin/   il plugin (13 file Lua)
 tools/                    emulatore, test automatico, creazione dello zip
 docs/                     guide di aggiornamento e pubblicazione
 ```

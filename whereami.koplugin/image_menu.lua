@@ -129,8 +129,8 @@ end
 function M.entries(ui)
     local archive_entry = {
         text = "Illustrations of this book",
-        sub_item_table_func = function()
-            return Illustrate.menuItems(ui)
+        callback = function()
+            Illustrate.showGrid(ui)
         end,
     }
 
