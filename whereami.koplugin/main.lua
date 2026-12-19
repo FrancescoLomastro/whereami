@@ -1,3 +1,4 @@
+local Dispatcher = require("dispatcher")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
 local NetworkMgr = require("ui/network/manager")
@@ -276,8 +277,37 @@ local function showPagesDialog(touchmenu_instance)
     })
 end
 
+--- Registers the plugin actions so they can be bound to gestures, the Quick Menu and profiles.
+function WhereAmI:onDispatcherRegisterActions()
+    Dispatcher:registerAction("whereami_gallery", {
+        category = "none",
+        event = "WhereAmIGallery",
+        title = "Where am I: illustrations of this book",
+        reader = true,
+    })
+    Dispatcher:registerAction("whereami_ask", {
+        category = "none",
+        event = "WhereAmIAsk",
+        title = "Where am I: ask about this page",
+        reader = true,
+    })
+end
+
+--- Opens the grid with the saved illustrations of the current book.
+function WhereAmI:onWhereAmIGallery()
+    Illustrate.showGrid(self.ui)
+    return true
+end
+
+--- Starts the quick question about the current page.
+function WhereAmI:onWhereAmIAsk()
+    askInBackground(self.ui)
+    return true
+end
+
 --- Registers the menu entry and the button in the text selection popup.
 function WhereAmI:init()
+    self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
     if self.ui.highlight then
         local ui = self.ui
